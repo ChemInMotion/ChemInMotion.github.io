@@ -27,7 +27,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #tl0{pointer-events:none}#tl0>*{pointer-events:auto}
 .ib{width:36px;height:36px;border-radius:9px;background:rgba(30,30,28,.85);border:1px solid var(--ln);display:grid;place-items:center}
 .ib:hover{background:#2a2a27}
-#mname{font:14px 'Arial Black',Arial,sans-serif;color:#fff;opacity:.9;text-shadow:0 1px 6px #000}
+#mname{font:14px 'Arial Black',Arial,sans-serif;max-width:min(420px,calc(100vw - 560px));min-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;opacity:.9;text-shadow:0 1px 6px #000}
 .seg{display:flex;background:rgba(30,30,28,.85);border:1px solid var(--ln);border-radius:9px;padding:2px}
 .seg button{padding:6px 11px;border-radius:7px;font-size:13px;color:var(--mu)}
 .seg button.on{background:#e8e6e1;color:#141413}
@@ -62,6 +62,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 <div class="bar" id="tr0">
 <div class="seg" id="sView" role="group" aria-label="Dimension"><button data-v="3d" class="on">3-D</button><button data-v="2d">2-D</button></div>
 <div class="seg" id="sCam" role="group" aria-label="Camera"><button data-v="auto" class="on">Auto camera</button><button data-v="int">Interactive</button></div>
+<div class="seg" id="sDrag" style="display:none" role="group" aria-label="Drag action"><button data-v="rot" class="on" title="Drag to rotate">Rotate</button><button data-v="pan" title="Drag to move">Move</button><button data-v="rst" title="Back to the planned view">Reset</button></div>
 <button class="ib" id="play" aria-label="Play"></button>
 <button class="ib" id="gear" aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="2.6"/><path d="M9 1.5v2.2M9 14.3v2.2M1.5 9h2.2M14.3 9h2.2M3.7 3.7l1.5 1.5M12.8 12.8l1.5 1.5M3.7 14.3l1.5-1.5M12.8 5.2l1.5-1.5"/></svg></button>
 </div>
@@ -191,15 +192,70 @@ function dnsa(){
  S.forEach((s,i)=>s.cam=c[i]);
  return fin('dnsa','DNSA Assay','Analytical chemistry · Reducing sugar test',A,[P0,P1,P2,P3,P4,P5,P6,P7,P8,P9],B0,S)}
 
-const MECHS=[sucrose(),dnsa()]; // add more mechanisms here: each needs atoms, positions per step, bonds per step and step text
+/* Bradford assay: CBB G-250 protonation states and non-covalent binding to glutamine (5 steps) */
+function bradford(){
+ const A={},B0=[],R=d=>d*Math.PI/180,D=a=>[Math.cos(R(a)),Math.sin(R(a))],add=(id,el,p)=>A[id]={el,p},bd=(a,b,o=1)=>B0.push([a,b,o,0]),
+ pt=(c,a,l,z=0)=>{const d=D(a);return[c[0]+l*d[0],c[1]+l*d[1],(c[2]||0)+z]};
+ const ring=(pf,c,rot,tw,ords)=>{const u=D(rot),n=D(rot+90),k=Math.cos(R(tw)),m=Math.sin(R(tw));
+  for(let j=0;j<6;j++){const s=1.4*Math.cos(R(60*j)),v=1.4*Math.sin(R(60*j));add(pf+j,'C',[c[0]+s*u[0]+v*k*n[0],c[1]+s*u[1]+v*k*n[1],v*m])}
+  for(let j=0;j<6;j++)bd(pf+j,pf+(j+1)%6,ords[j])};
+ const ar=[2,1,2,1,2,1];
+ add('Cc','C',[0,0,0]);
+ ring('a',[0,2.9],270,15,ar);ring('b',pt([0,0,0],210,2.9),30,-15,ar);ring('c',pt([0,0,0],330,2.9),150,15,[1,2,1,1,2,1]);ring('d',[3.6,3.6],150,-15,ar);
+ bd('Cc','a0');bd('Cc','b0');bd('Cc','c0',2);bd('c3','Nq',2);
+ add('Nd','N',[1.2,5,0]);bd('a3','Nd');bd('Nd','d0');
+ add('Oe','O',pt(A.d3.p,330,1.4));bd('d3','Oe');add('E1','C',pt(A.Oe.p,30,1.4));add('E2','C',pt(A.E1.p,-30,1.5));bd('Oe','E1');bd('E1','E2');
+ add('Nt','N',pt(A.b3.p,210,1.45));bd('b3','Nt');add('La','C',pt(A.Nt.p,270,1.45));add('Sa','S',pt(A.La.p,240,1.8));bd('Nt','La');bd('La','Sa');
+ add('sa1','O',pt(A.Sa.p,170,1.45,.3));add('sa2','O',pt(A.Sa.p,270,1.45,-.5));add('sa3','O',pt(A.Sa.p,350,1.45,.5));bd('Sa','sa1');bd('Sa','sa2',2);bd('Sa','sa3',2);
+ add('Nq','N',pt(A.c3.p,330,1.45));add('Lb','C',pt(A.Nq.p,270,1.45));add('Sb','S',pt(A.Lb.p,300,1.8));bd('Nq','Lb');bd('Lb','Sb');
+ add('sb1','O',pt(A.Sb.p,10,1.45,.3));add('sb2','O',pt(A.Sb.p,270,1.45,-.5));add('sb3','O',pt(A.Sb.p,190,1.45,.5));bd('Sb','sb1');bd('Sb','sb2',2);bd('Sb','sb3',2);
+ // glutamine side chain (backbone omitted), non-covalent partner
+ const g={He1:pt(A.sb1.p,10,1.9)};g.Ne=pt(g.He1,10,1);g.Cd=pt(g.Ne,60,1.35);g.Od=pt(g.Cd,0,1.25);g.Cg=pt(g.Cd,120,1.5);g.Cb=pt(g.Cg,180,1.5);g.Ca=pt(g.Cb,120,1.5);g.He2=pt(g.Ne,310,1);
+ const gl=[['Ca','C'],['Cb','C'],['Cg','C'],['Cd','C'],['Od','O'],['Ne','N'],['He1','H'],['He2','H']],GS=[9,-1,0];
+ gl.forEach(([k,e])=>add(k,e,g[k].map((v,i)=>v+GS[i])));
+ [['Ca','Cb'],['Cb','Cg'],['Cg','Cd'],['Cd','Od',2],['Cd','Ne'],['Ne','He1'],['Ne','He2']].forEach(([a,b,o])=>bd(a,b,o));
+ // water / hydronium: w=oxygen, x=transferred H, y,z=other H
+ const W=(T,a,z,hyd)=>{const d=D(a),H=pt(T,a,.97,z),O=hyd?pt(H,a,1.15):pt(T,a,2.55,z);return{H,O,Y:pt(O,a+75,.8),Z:pt(O,a-75,.8),sh:[7*d[0],7*d[1],0]}};
+ const w=[0,W(A.Nt.p,150,.3,1),W(A.Nd.p,90,.3,1),W(A.Nd.p,90,.3,0),W(A.Nt.p,150,.3,0)];
+ const E=(k,s)=>{const o=w[k],t=s?o.sh:[0,0,0],f=p=>p.map((v,i)=>v+t[i]),r={['w'+k]:f(o.O),['y'+k]:f(o.Y),['z'+k]:f(o.Z)};if(k<3)r['x'+k]=f(o.H);return r};
+ for(let k=1;k<5;k++){const e=E(k,1);add('w'+k,'O',e['w'+k]);add('y'+k,'H',e['y'+k]);add('z'+k,'H',e['z'+k]);bd('w'+k,'y'+k);bd('w'+k,'z'+k);if(k<3){add('x'+k,'H',e['x'+k]);bd('w'+k,'x'+k)}}
+ const P0={};for(const k in A)P0[k]=A[k].p;
+ const mv=(P,ids,d)=>{const n={...P};ids.forEach(i=>n[i]=P[i].map((v,j)=>v+d[j]));return n},sp=(P,o)=>({...P,...o}),L=(a,l)=>{const d=D(a);return[l*d[0],l*d[1],0]},gk=gl.map(x=>x[0]);
+ const P1=sp(P0,E(1,0)),P2=mv(sp(P1,E(2,0)),['w1','y1','z1'],L(150,8)),
+ P3=mv(sp(P2,{...E(3,0),x2:pt(A.Nd.p,90,1.55,.3)}),['w2','y2','z2'],L(90,8)),
+ P4=mv(sp(P3,{...E(4,0),x1:pt(A.Nt.p,150,1.55,.3)}),['w3','y3','z3','x2'],L(90,8)),
+ P5=mv(P4,['w4','y4','z4','x1'],L(150,8));gk.forEach(k=>P5[k]=g[k]);
+ const bq=[['Nq','+'],['sa1','-'],['sb1','-']],cm=[[-.3,.2,.62,.8,0],[-.3,.2,1.3,-4,-1.8],[.3,.2,1.3,1.5,5.5],[-.2,.2,1.3,1.5,6],[.3,.2,1.3,-5.2,-1.8],[-.3,.2,.95,7,-3.5]];
+ const S=[
+ {n:'G-250 blue',t:'Starting material · the blue anion',d:'Coomassie Brilliant Blue G-250 as the blue anion (net −1), beside a hydronium ion from the phosphoric acid/ethanol reagent. The sulfonated benzyl arms are drawn as short N–CH₂–SO₃⁻ stubs, and ethyl groups and ring methyls are left out.',q:[['w1','+'],...bq],fl:[]},
+ {n:'Protonation',t:'Step 1 · Acid Protonation of the Dye',d:'In the phosphoric acid/ethanol reagent, hydronium protonates the dye. A tertiary amine nitrogen picks up a proton, which takes that nitrogen out of conjugation with the central carbon. The dye changes from the blue anion (net −1) to the green neutral form (net 0).',
+  form:[['Nt','x1']],brk:[['w1','x1']],glow:['Nt','x1','w1'],halo:['w1'],lab:[['w1','H₂O leaves']],dl:[['x1','+'],['Nt','-']],lp:['Nt'],q:[['Nt','+'],['w2','+'],...bq],
+  fl:[['Nt','x1','The lone pair on the tertiary amine nitrogen (the N-ethyl-N-sulfobenzyl arm) forms a new N–H bond with a hydrogen of H₃O⁺.'],[['w1','x1'],'w1','The O–H bonding pair of H₃O⁺ moves onto oxygen, leaving neutral water.']]},
+ {n:'Red cation',t:'Step 2 · Second Protonation',d:'A second hydronium protonates the diarylamine (4-ethoxyanilino) nitrogen. The dye becomes the red cation (net +1), which absorbs near 465 nm and is the form that dominates in the acidic reagent before protein is added.',
+  form:[['Nd','x2']],brk:[['w2','x2']],glow:['Nd','x2','w2'],halo:['w2'],lab:[['w2','H₂O leaves']],dl:[['x2','+'],['Nd','-']],lp:['Nd'],q:[['Nd','+'],['Nt','+'],...bq],
+  fl:[['Nd','x2','The lone pair on the diarylamine nitrogen forms a new N–H bond with a hydrogen of H₃O⁺.'],[['w2','x2'],'w2','The O–H bonding pair of H₃O⁺ moves onto oxygen, leaving neutral water.']]},
+ {n:'Deprotonation',t:'Step 3 · First Deprotonation on Binding',d:'The protein microenvironment stabilizes the anionic form of the dye, so the red cation gives a proton back to water. The diarylamine nitrogen is deprotonated, and the dye returns to the green neutral form (net 0).',
+  form:[['w3','x2']],brk:[['Nd','x2']],glow:['w3','x2','Nd'],lab:[['w3','H₃O⁺ released']],dl:[['x2','+'],['w3','-']],lp:['w3'],q:[['w3','+'],['Nt','+'],...bq],
+  fl:[['w3','x2','A lone pair on the oxygen of water attacks the hydrogen on the protonated diarylamine nitrogen.'],[['Nd','x2'],'Nd','The N–H bonding pair moves onto nitrogen and becomes a lone pair again, releasing H₃O⁺.']]},
+ {n:'Blue anion',t:'Step 4 · Second Deprotonation',d:'The protonated tertiary amine nitrogen loses its proton to water. This restores the conjugated blue anion (net −1), which absorbs near 595 nm and is the form measured in the Bradford assay.',
+  form:[['w4','x1']],brk:[['Nt','x1']],glow:['w4','x1','Nt'],lab:[['w4','H₃O⁺ released']],dl:[['x1','+'],['w4','-']],lp:['w4'],q:[['w4','+'],...bq],
+  fl:[['w4','x1','A lone pair on the oxygen of water attacks the hydrogen on the protonated tertiary amine nitrogen.'],[['Nt','x1'],'Nt','The N–H bonding pair moves onto nitrogen and becomes a lone pair again, releasing H₃O⁺.']]},
+ {n:'Non-covalent binding',t:'Step 5 · Non-Covalent Association with Glutamine',d:'The blue dye anion associates with the glutamine side chain through a hydrogen bond (dotted line), not a covalent bond. The amide N–H of glutamine donates toward a negatively charged sulfonate oxygen of the dye, a charge-assisted attraction worth only a few kcal/mol. Glutamine is only a minor contributor to the Bradford response, since the main binding comes from arginine, with smaller contributions from lysine, histidine and the aromatic residues.',
+  hb:[['He1','sb1']],glow:['He1','sb1','Ne'],lab:[['He1','hydrogen bond (not covalent)']],dl:[['He1','+'],['sb1','-']],q:bq,
+  nf:'No curved arrows. No electron pair is shared or transferred between the dye and glutamine, so no covalent bond forms. The attraction is electrostatic and the dotted line marks a hydrogen bond.',fl:[]}];
+ S.forEach((s,i)=>s.cam=cm[i]);
+ return fin('bradford','Coomassie Brilliant Blue G-250 Binding to Glutamine in the Bradford Assay','MLS 211L Laboratory Activity 05 · Protein assay',A,[P0,P1,P2,P3,P4,P5],B0,S)}
+
+const MECHS=[sucrose(),dnsa(),bradford()]; // add more mechanisms here: each needs atoms, positions per step, bonds per step and step text
 /* ---------- state ---------- */
 const $=s=>document.querySelector(s),cv=$('#cv'),ctx=cv.getContext('2d');
 let M=MECHS[0],u=0,playing=false,hold=0,speed=1,labels=true,dim='3d',camMode='auto',W=0,H=0,dpr=1,time=0;
-const cam={yaw:-.45,pitch:.25,zoom:.95,cx:.2,cy:-1.7};
+const cam={yaw:-.45,pitch:.25,zoom:.95,cx:.2,cy:-1.7,cz:0};let dragMode='rot';
 const ease=t=>t*t*(3-2*t);
 /* ---------- UI ---------- */
 function seg(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.v)})}
-seg('#sView',v=>dim=v);seg('#sCam',v=>camMode=v);seg('#sSpd',v=>speed=+v);seg('#sLab',v=>labels=v=='1');
+seg('#sView',v=>{dim=v;updateDrag()});seg('#sCam',v=>{camMode=v;updateDrag()});
+$('#sDrag').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v=='rst'){const c=M.S[u<=0?0:Math.ceil(u-1e-9)].cam;[cam.yaw,cam.pitch,cam.zoom,cam.cx,cam.cy]=c;cam.cz=0;return}dragMode=b.dataset.v;$('#sDrag').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.v==dragMode))});seg('#sSpd',v=>speed=+v);seg('#sLab',v=>labels=v=='1');
 $('#gear').onclick=()=>$('#pop').classList.toggle('open');
 $('#menu').onclick=()=>$('#side').classList.toggle('off');
 if(innerWidth<760)$('#side').classList.add('off');
@@ -216,14 +272,21 @@ function updateText(i,t){const s=M.S[i],k=M.id+i;
  document.querySelectorAll('.nd').forEach((n,j)=>{n.classList.toggle('done',j<=i&&!(j==i&&t<1&&i>0)&&j<=u+1e-6);n.classList.toggle('cur',j==i)});
  $('#fill').style.width=(u/(M.S.length-1)*100)+'%';
  if(k==lastKey)return;lastKey=k;$('#ttl').textContent=s.t;$('#desc').textContent=s.d;
- $('#fl').innerHTML=s.fl.length?s.fl.map((f,j)=>`<li><i>${j+1}</i><span>${f[2]}</span></li>`).join(''):'<li><em>No electron movement yet. Press play to begin.</em></li>'}
+ $('#fl').innerHTML=s.fl.length?s.fl.map((f,j)=>`<li><i>${j+1}</i><span>${f[2]}</span></li>`).join(''):'<li><em>'+(s.nf||'No electron movement yet. Press play to begin.')+'</em></li>'}
 /* ---------- camera input ---------- */
-let drag=null;
-cv.addEventListener('pointerdown',e=>{if(camMode!='int')return;drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY];
- if(dim=='3d'){cam.yaw+=dx*.008;cam.pitch=Math.max(-1.4,Math.min(1.4,cam.pitch+dy*.008))}else{const s=scale();cam.cx-=dx/s;cam.cy+=dy/s}});
-cv.addEventListener('pointerup',()=>drag=null);
-cv.addEventListener('wheel',e=>{if(camMode!='int')return;e.preventDefault();cam.zoom=Math.max(.4,Math.min(4,cam.zoom*Math.exp(-e.deltaY*.001)))},{passive:false});
+const pts=new Map(),clampZ=v=>Math.max(.25,Math.min(4,v));
+function updateDrag(){const on=camMode=='int';$('#sDrag').style.display=on?'flex':'none';$('#sDrag [data-v=rot]').style.display=dim=='3d'?'':'none';cv.style.cursor=on?'grab':'default'}
+function pan(dx,dy){const s=scale();
+ if(dim=='2d'){cam.cx-=dx/s;cam.cy+=dy/s;return}
+ const a=-dx/s,b=dy/s,cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),sp=Math.sin(cam.pitch),cp=Math.cos(cam.pitch);
+ cam.cx+=a*cy+b*sp*sy;cam.cy+=b*cp;cam.cz+=a*sy-b*sp*cy}
+cv.addEventListener('pointerdown',e=>{if(camMode!='int')return;cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY,e.button,e.shiftKey||e.ctrlKey])});
+cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];
+ if(pts.size==2){const o=[...pts].find(([id])=>id!=e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]);p[0]=e.clientX;p[1]=e.clientY;const d1=Math.hypot(p[0]-o[0],p[1]-o[1]);if(d0>0)cam.zoom=clampZ(cam.zoom*d1/d0);pan(dx/2,dy/2)}
+ else{p[0]=e.clientX;p[1]=e.clientY;if(dim=='3d'&&dragMode=='rot'&&p[2]==0&&!p[3]){cam.yaw+=dx*.008;cam.pitch=Math.max(-1.4,Math.min(1.4,cam.pitch+dy*.008))}else pan(dx,dy)}});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>pts.delete(e.pointerId)));
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('wheel',e=>{if(camMode!='int')return;e.preventDefault();cam.zoom=clampZ(cam.zoom*Math.exp(-e.deltaY*.001))},{passive:false});
 const scale=()=>Math.min(W/11,H/8.2)*cam.zoom;
 function resize(){const r=$('#stage').getBoundingClientRect();dpr=devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr}
 new ResizeObserver(resize).observe($('#stage'));resize();
@@ -247,7 +310,7 @@ function frame(){
 const fAt=(f,id)=>f.pos[id],isH=id=>M.A[id].el;
 /* ---------- render ---------- */
 function proj(p){if(dim=='2d'){const s=scale();return{x:W/2+(p[0]-cam.cx)*s,y:H/2-(p[1]-cam.cy)*s,z:0,k:1,s}}
- const yw=cam.yaw+(camMode=='auto'?Math.sin(time*.5)*.08:0),x=p[0]-cam.cx,y=p[1]-cam.cy,z=p[2],cy=Math.cos(yw),sy=Math.sin(yw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),
+ const yw=cam.yaw+(camMode=='auto'?Math.sin(time*.5)*.08:0),x=p[0]-cam.cx,y=p[1]-cam.cy,z=p[2]-cam.cz,cy=Math.cos(yw),sy=Math.sin(yw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch),
  x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cp-z1*sp,z2=y*sp+z1*cp,k=18/(18-z2),s=scale();return{x:W/2+x1*s*k,y:H/2-y1*s*k,z:z2,k,s}}
 function render(){
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
@@ -268,6 +331,8 @@ function render(){
      else{ctx.lineWidth=1.6;ctx.setLineDash([]);for(let j=1;j<=6;j++){const q=j/6,px=x1+(x2-x1)*q,py=y1+(y2-y1)*q;ctx.beginPath();ctx.moveTo(px-nx*4*q,py-ny*4*q);ctx.lineTo(px+nx*4*q,py+ny*4*q);ctx.stroke()}}}
     else offs.forEach(o=>seg(x1+nx*o,y1+ny*o,x2+nx*o,y2+ny*o,cl))}
    ctx.globalAlpha=1;ctx.setLineDash([])}})});
+ // hydrogen bonds (dotted, non-covalent)
+ (S.hb||[]).forEach(([a,b])=>{const p=Q[a],q=Q[b];items.push({z:(p.z+q.z)/2,fn(){ctx.globalAlpha=Math.min(1,f.t*2);ctx.strokeStyle='#8fd3ff';ctx.lineWidth=2.6;ctx.lineCap='round';ctx.setLineDash([1,7]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}})});
  // atoms
  for(const id in Q){const q=Q[id],el=M.A[id].el,r=R(id);
   items.push({z:q.z,fn(){
@@ -297,7 +362,7 @@ function render(){
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1e3);last=now;time+=dt;const n=M.S.length-1;
  if(playing){if(hold>0){hold-=dt;if(hold<=0&&u>=n){u=0;hold=.8}}else{const p=u;u=Math.min(n,u+dt*speed/3.2);if(Math.floor(u+1e-9)>Math.floor(p+1e-9)||u>=n){u=Math.floor(u+1e-9);hold=1.6/speed}}}
- if(camMode=='auto'){const f=1-Math.exp(-dt*2.5),c=M.S[u<=0?0:Math.ceil(u-1e-9)].cam;cam.yaw+=(c[0]-cam.yaw)*f;cam.pitch+=(c[1]-cam.pitch)*f;cam.zoom+=(c[2]-cam.zoom)*f;cam.cx+=(c[3]-cam.cx)*f;cam.cy+=(c[4]-cam.cy)*f}
+ if(camMode=='auto'){const f=1-Math.exp(-dt*2.5),c=M.S[u<=0?0:Math.ceil(u-1e-9)].cam;cam.yaw+=(c[0]-cam.yaw)*f;cam.pitch+=(c[1]-cam.pitch)*f;cam.zoom+=(c[2]-cam.zoom)*f;cam.cx+=(c[3]-cam.cx)*f;cam.cy+=(c[4]-cam.cy)*f;cam.cz-=cam.cz*f}
  render();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script></body></html>

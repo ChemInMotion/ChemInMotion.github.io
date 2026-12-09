@@ -193,7 +193,7 @@ function dnsa(){
  return fin('dnsa','DNSA Assay','Analytical chemistry · Reducing sugar test',A,[P0,P1,P2,P3,P4,P5,P6,P7,P8,P9],B0,S)}
 
 /* Bradford assay: CBB G-250 protonation states and non-covalent binding to glutamine (5 steps) */
-function bradford(){
+function bradford(arg){
  const A={},B0=[],R=d=>d*Math.PI/180,D=a=>[Math.cos(R(a)),Math.sin(R(a))],add=(id,el,p)=>A[id]={el,p},bd=(a,b,o=1)=>B0.push([a,b,o,0]),
  pt=(c,a,l,z=0)=>{const d=D(a);return[c[0]+l*d[0],c[1]+l*d[1],(c[2]||0)+z]};
  const ring=(pf,c,rot,tw,ords)=>{const u=D(rot),n=D(rot+90),k=Math.cos(R(tw)),m=Math.sin(R(tw));
@@ -207,13 +207,22 @@ function bradford(){
  add('Oe','O',pt(A.d3.p,330,1.4));bd('d3','Oe');add('E1','C',pt(A.Oe.p,30,1.4));add('E2','C',pt(A.E1.p,-30,1.5));bd('Oe','E1');bd('E1','E2');
  add('Nt','N',pt(A.b3.p,210,1.45));bd('b3','Nt');add('La','C',pt(A.Nt.p,270,1.45));add('Sa','S',pt(A.La.p,240,1.8));bd('Nt','La');bd('La','Sa');
  add('sa1','O',pt(A.Sa.p,170,1.45,.3));add('sa2','O',pt(A.Sa.p,270,1.45,-.5));add('sa3','O',pt(A.Sa.p,350,1.45,.5));bd('Sa','sa1');bd('Sa','sa2',2);bd('Sa','sa3',2);
- add('Nq','N',pt(A.c3.p,330,1.45));add('Lb','C',pt(A.Nq.p,270,1.45));add('Sb','S',pt(A.Lb.p,300,1.8));bd('Nq','Lb');bd('Lb','Sb');
- add('sb1','O',pt(A.Sb.p,10,1.45,.3));add('sb2','O',pt(A.Sb.p,270,1.45,-.5));add('sb3','O',pt(A.Sb.p,190,1.45,.5));bd('Sb','sb1');bd('Sb','sb2',2);bd('Sb','sb3',2);
- // glutamine side chain (backbone omitted), non-covalent partner
- const g={He1:pt(A.sb1.p,10,1.9)};g.Ne=pt(g.He1,10,1);g.Cd=pt(g.Ne,60,1.35);g.Od=pt(g.Cd,0,1.25);g.Cg=pt(g.Cd,120,1.5);g.Cb=pt(g.Cg,180,1.5);g.Ca=pt(g.Cb,120,1.5);g.He2=pt(g.Ne,310,1);
- const gl=[['Ca','C'],['Cb','C'],['Cg','C'],['Cd','C'],['Od','O'],['Ne','N'],['He1','H'],['He2','H']],GS=[9,-1,0];
- gl.forEach(([k,e])=>add(k,e,g[k].map((v,i)=>v+GS[i])));
- [['Ca','Cb'],['Cb','Cg'],['Cg','Cd'],['Cd','Od',2],['Cd','Ne'],['Ne','He1'],['Ne','He2']].forEach(([a,b,o])=>bd(a,b,o));
+ add('Nq','N',pt(A.c3.p,330,1.45));add('Lb','C',pt(A.Nq.p,270,1.45));bd('Nq','Lb');
+ if(arg){const I=pt(A.Lb.p,300,1.5),ce=pt(I,300,1.4),vv=(x,y,z)=>{const n=Math.hypot(x,y,z);return[1.45*x/n,1.45*y/n,1.45*z/n]},ad3=(p,v)=>p.map((x,i)=>x+v[i]);
+  ring('e',ce,120,0,ar);bd('Lb','e0');add('ec','X',ce);add('Sb','S',pt(A.e4.p,0,1.8));bd('e4','Sb');
+  add('sb1','O',ad3(A.Sb.p,vv(.35,.8,.5)));add('sb2','O',ad3(A.Sb.p,vv(.35,-.8,.5)));add('sb3','O',ad3(A.Sb.p,vv(.35,0,-.94)))}
+ else{add('Sb','S',pt(A.Lb.p,300,1.8));bd('Lb','Sb');add('sb1','O',pt(A.Sb.p,10,1.45,.3));add('sb2','O',pt(A.Sb.p,270,1.45,-.5));add('sb3','O',pt(A.Sb.p,190,1.45,.5))}
+ bd('Sb','sb1');bd('Sb','sb2',2);bd('Sb','sb3',2);
+ // partner residue (backbone omitted): glutamine side chain, or arginine guanidinium
+ let g,gl,GS,pb;const NS=[4,-.5,1.5];
+ if(!arg){g={He1:pt(A.sb1.p,10,1.9)};g.Ne=pt(g.He1,10,1);g.Cd=pt(g.Ne,60,1.35);g.Od=pt(g.Cd,0,1.25);g.Cg=pt(g.Cd,120,1.5);g.Cb=pt(g.Cg,180,1.5);g.Ca=pt(g.Cb,120,1.5);g.He2=pt(g.Ne,310,1);
+  gl=[['Ca','C'],['Cb','C'],['Cg','C'],['Cd','C'],['Od','O'],['Ne','N'],['He1','H'],['He2','H']];GS=[9,-1,0];pb=[['Ca','Cb'],['Cb','Cg'],['Cg','Cd'],['Cd','Od',2],['Cd','Ne'],['Ne','He1'],['Ne','He2']]}
+ else{const nv=(x,y,z,l=1)=>{const n=Math.hypot(x,y,z);return[l*x/n,l*y/n,l*z/n]},ad=(p,v,k=1)=>p.map((x,i)=>x+k*v[i]),Oa=A.sb1.p,Ob=A.sb2.p,dn=nv(-.55,0,.83),t=nv(...Oa.map((x,i)=>x-Ob[i])),
+  N1=ad(Oa,dn,2.85),N2=ad(Ob,dn,2.85),mid=N1.map((x,i)=>(x+N2[i])/2),Cz=ad(mid,dn,.65),Ne=ad(Cz,dn,1.3),Cd=ad(Ne,[-.3,1.3,.5]),Cg=ad(Cd,[-1.3,.6,.3]),Cb=ad(Cg,[-1.2,-.9,.2]);
+  g={rCz:Cz,rN1:N1,rN2:N2,rNe:Ne,rH11:ad(N1,dn,-1),rH12:ad(N1,t,1),rH21:ad(N2,dn,-1),rH22:ad(N2,t,-1),rHe:ad(Ne,t,1),rCd:Cd,rCg:Cg,rCb:Cb,rCa:ad(Cb,[-1.4,-.3,.4])};
+  gl=[['rCa','C'],['rCb','C'],['rCg','C'],['rCd','C'],['rNe','N'],['rCz','C'],['rN1','N'],['rN2','N'],['rHe','H'],['rH11','H'],['rH12','H'],['rH21','H'],['rH22','H']];GS=[14,-1,0];
+  pb=[['rCa','rCb'],['rCb','rCg'],['rCg','rCd'],['rCd','rNe'],['rNe','rCz'],['rCz','rN1',2],['rCz','rN2'],['rNe','rHe'],['rN1','rH11'],['rN1','rH12'],['rN2','rH21'],['rN2','rH22']]}
+ gl.forEach(([k,e])=>add(k,e,g[k].map((v,i)=>v+GS[i])));pb.forEach(([a,b,o])=>bd(a,b,o));
  // water / hydronium: w=oxygen, x=transferred H, y,z=other H
  const W=(T,a,z,hyd)=>{const d=D(a),H=pt(T,a,.97,z),O=hyd?pt(H,a,1.15):pt(T,a,2.55,z);return{H,O,Y:pt(O,a+75,.8),Z:pt(O,a-75,.8),sh:[7*d[0],7*d[1],0]}};
  const w=[0,W(A.Nt.p,150,.3,1),W(A.Nd.p,90,.3,1),W(A.Nd.p,90,.3,0),W(A.Nt.p,150,.3,0)];
@@ -224,8 +233,9 @@ function bradford(){
  const P1=sp(P0,E(1,0)),P2=mv(sp(P1,E(2,0)),['w1','y1','z1'],L(150,8)),
  P3=mv(sp(P2,{...E(3,0),x2:pt(A.Nd.p,90,1.55,.3)}),['w2','y2','z2'],L(90,8)),
  P4=mv(sp(P3,{...E(4,0),x1:pt(A.Nt.p,150,1.55,.3)}),['w3','y3','z3','x2'],L(90,8)),
- P5=mv(P4,['w4','y4','z4','x1'],L(150,8));gk.forEach(k=>P5[k]=g[k]);
+ P5=mv(P4,['w4','y4','z4','x1'],L(150,8));gk.forEach(k=>P5[k]=arg?g[k].map((v,i)=>v+NS[i]):g[k]);const P6=sp(P5,{});if(arg)gk.forEach(k=>P6[k]=g[k]);
  const bq=[['Nq','+'],['sa1','-'],['sb1','-']],cm=[[-.3,.2,.62,.8,0],[-.3,.2,1.3,-4,-1.8],[.3,.2,1.3,1.5,5.5],[-.2,.2,1.3,1.5,6],[.3,.2,1.3,-5.2,-1.8],[-.3,.2,.95,7,-3.5]];
+ if(arg){cm[0]=[-.3,.2,.56,1.6,-1.2];cm[5]=[-.3,.2,1.2,13,-5.5];cm[6]=[.3,.25,1.1,8,-6]}
  const S=[
  {n:'G-250 blue',t:'Starting material · the blue anion',d:'Coomassie Brilliant Blue G-250 as the blue anion (net −1), beside a hydronium ion from the phosphoric acid/ethanol reagent. The sulfonated benzyl arms are drawn as short N–CH₂–SO₃⁻ stubs, and ethyl groups and ring methyls are left out.',q:[['w1','+'],...bq],fl:[]},
  {n:'Protonation',t:'Step 1 · Acid Protonation of the Dye',d:'In the phosphoric acid/ethanol reagent, hydronium protonates the dye. A tertiary amine nitrogen picks up a proton, which takes that nitrogen out of conjugation with the central carbon. The dye changes from the blue anion (net −1) to the green neutral form (net 0).',
@@ -239,14 +249,22 @@ function bradford(){
   fl:[['w3','x2','A lone pair on the oxygen of water attacks the hydrogen on the protonated diarylamine nitrogen.'],[['Nd','x2'],'Nd','The N–H bonding pair moves onto nitrogen and becomes a lone pair again, releasing H₃O⁺.']]},
  {n:'Blue anion',t:'Step 4 · Second Deprotonation',d:'The protonated tertiary amine nitrogen loses its proton to water. This restores the conjugated blue anion (net −1), which absorbs near 595 nm and is the form measured in the Bradford assay.',
   form:[['w4','x1']],brk:[['Nt','x1']],glow:['w4','x1','Nt'],lab:[['w4','H₃O⁺ released']],dl:[['x1','+'],['w4','-']],lp:['w4'],q:[['w4','+'],...bq],
-  fl:[['w4','x1','A lone pair on the oxygen of water attacks the hydrogen on the protonated tertiary amine nitrogen.'],[['Nt','x1'],'Nt','The N–H bonding pair moves onto nitrogen and becomes a lone pair again, releasing H₃O⁺.']]},
- {n:'Non-covalent binding',t:'Step 5 · Non-Covalent Association with Glutamine',d:'The blue dye anion associates with the glutamine side chain through a hydrogen bond (dotted line), not a covalent bond. The amide N–H of glutamine donates toward a negatively charged sulfonate oxygen of the dye, a charge-assisted attraction worth only a few kcal/mol. Glutamine is only a minor contributor to the Bradford response, since the main binding comes from arginine, with smaller contributions from lysine, histidine and the aromatic residues.',
+  fl:[['w4','x1','A lone pair on the oxygen of water attacks the hydrogen on the protonated tertiary amine nitrogen.'],[['Nt','x1'],'Nt','The N–H bonding pair moves onto nitrogen and becomes a lone pair again, releasing H₃O⁺.']]}];
+ const G=[{n:'Non-covalent binding',t:'Step 5 · Non-Covalent Association with Glutamine',d:'The blue dye anion associates with the glutamine side chain through a hydrogen bond (dotted line), not a covalent bond. The amide N–H of glutamine donates toward a negatively charged sulfonate oxygen of the dye, a charge-assisted attraction worth only a few kcal/mol. Glutamine is only a minor contributor to the Bradford response, since the main binding comes from arginine, with smaller contributions from lysine, histidine and the aromatic residues.',
   hb:[['He1','sb1']],glow:['He1','sb1','Ne'],lab:[['He1','hydrogen bond (not covalent)']],dl:[['He1','+'],['sb1','-']],q:bq,
   nf:'No curved arrows. No electron pair is shared or transferred between the dye and glutamine, so no covalent bond forms. The attraction is electrostatic and the dotted line marks a hydrogen bond.',fl:[]}];
+ const AS=[
+ {n:'Charge delocalization',t:'Step 5 · Delocalization of the Arginine Side-Chain Charge',d:'At the pH of the assay, the arginine side chain is a protonated guanidinium group (pKa about 12.5) with a +1 charge. That charge is not held on one nitrogen. Three resonance forms spread it over the two terminal nitrogens and the nitrogen attached to the carbon chain, which gives a flat, diffuse cation that pairs well with a sulfonate.',
+  ord:[['rCz','rN1',1],['rCz','rNe',2]],ods:[['rCz','rN1',[2,1,1]],['rCz','rN2',[1,2,1]],['rCz','rNe',[1,1,2]]],qs:[[['rN1','+'],...bq],[['rN2','+'],...bq],[['rNe','+'],...bq]],glow:['rCz','rN1','rN2','rNe'],lab:[['rCz','charge shared over 3 N']],dl:[['rCz','+']],lp:['rN2','rNe'],q:[['rNe','+'],...bq],
+  fl:[['rN2',['rCz','rN2'],'A lone pair on the neutral terminal amino nitrogen (NH₂) moves into the C–N bond and forms a C=N double bond.'],[['rCz','rN1'],'rN1','The original C=N π bond moves onto the other terminal nitrogen as a lone pair, so the + charge shifts to the first nitrogen.'],['rNe',['rCz','rNe'],'A lone pair on the nitrogen bonded to the carbon chain moves into the C–N bond and forms a C=N double bond.'],[['rCz','rN2'],'rN2','The C=N π bond to the charged terminal nitrogen moves onto that nitrogen as a lone pair, so the + charge shifts to the chain nitrogen.']]},
+ {n:'Ion pairing and cation–π',t:'Step 6 · Non-Covalent Binding of Arginine to the Dye',d:'The blue dye anion (net −1) and the arginine residue (net +1) associate through non-covalent attractions only, so no covalent bond forms and the complex is neutral overall. The delocalized positive charge of the guanidinium is drawn electrostatically to the negatively charged sulfonate, and two N–H groups point at two sulfonate oxygens to form a bidentate, charge-assisted hydrogen-bonded ion pair (salt bridge). The flat guanidinium also lies against the face of the sulfobenzyl aromatic ring, a cation–π attraction that adds to the ion pair, while the aliphatic part of the side chain packs against the rings by van der Waals contacts. Each contact is worth only a few kcal/mol, but together they hold the blue form of the dye on arginine, the residue that gives the strongest Bradford response among the amino acids.',
+  hb:[['rH11','sb1'],['rH21','sb2'],['rCz','ec','#c9a8ff']],glow:['rH11','sb1','rH21','sb2','rCz'],lab:[['sb2','2 N–H···O bonds'],['ec','cation–π']],dl:[['rH11','+'],['sb1','-']],q:[['rNe','+'],...bq],
+  nf:'No curved arrows. No electron pair is shared or transferred between the dye and arginine, so no covalent bond forms. The attractions are electrostatic: the dotted lines mark two N–H···O hydrogen bonds to the sulfonate and one cation–π contact with the aromatic ring.',fl:[]}];
+ S.push(...(arg?AS:G));
  S.forEach((s,i)=>s.cam=cm[i]);
- return fin('bradford','Coomassie Brilliant Blue G-250 Binding to Glutamine in the Bradford Assay','MLS 211L Laboratory Activity 05 · Protein assay',A,[P0,P1,P2,P3,P4,P5],B0,S)}
+ return fin(arg?'bradarg':'bradford',arg?'Coomassie Brilliant Blue G-250 Binding to Arginine in the Bradford Assay':'Coomassie Brilliant Blue G-250 Binding to Glutamine in the Bradford Assay','MLS 211L Laboratory Activity 05 · Protein assay',A,arg?[P0,P1,P2,P3,P4,P5,P6]:[P0,P1,P2,P3,P4,P5],B0,S)}
 
-const MECHS=[sucrose(),dnsa(),bradford()]; // add more mechanisms here: each needs atoms, positions per step, bonds per step and step text
+const MECHS=[sucrose(),dnsa(),bradford(),bradford(1)]; // add more mechanisms here: each needs atoms, positions per step, bonds per step and step text
 /* ---------- state ---------- */
 const $=s=>document.querySelector(s),cv=$('#cv'),ctx=cv.getContext('2d');
 let M=MECHS[0],u=0,playing=false,hold=0,speed=1,labels=true,dim='3d',camMode='auto',W=0,H=0,dpr=1,time=0;
@@ -303,8 +321,8 @@ function frame(){
  const S=M.S[i],bonds=[];
  if(i==0)M.Bs[0].forEach(b=>bonds.push({...b,kind:0,al:1}));
  else{const brk=new Set((S.brk||[]).map(b=>M.key(...b))),frm=(S.form||[]),ord=S.ord||[];
-  M.Bs[i-1].forEach((b,k)=>{const o=ord.find(x=>M.key(x[0],x[1])==k);
-   if(brk.has(k)){if(t<.98)bonds.push({...b,kind:'brk',al:1-.75*t})}else bonds.push({...b,o:o?(t<.5?b.o:o[2]):b.o,kind:0,al:1})});
+  M.Bs[i-1].forEach((b,k)=>{const o=ord.find(x=>M.key(x[0],x[1])==k),od=(S.ods||[]).find(x=>M.key(x[0],x[1])==k);
+   if(brk.has(k)){if(t<.98)bonds.push({...b,kind:'brk',al:1-.75*t})}else bonds.push({...b,o:od?od[2][t<.34?0:t<.67?1:2]:(o?(t<.5?b.o:o[2]):b.o),kind:0,al:1})});
   frm.forEach(([a,b])=>bonds.push({a,b,o:1,w:0,kind:t<.98?'frm':0,al:t<.98?.35+.65*t:1}))}
  return{i,t,e,pos,S,bonds,gl:i?.45+.4*Math.sin(Math.PI*t):0}}
 const fAt=(f,id)=>f.pos[id],isH=id=>M.A[id].el;
@@ -332,9 +350,9 @@ function render(){
     else offs.forEach(o=>seg(x1+nx*o,y1+ny*o,x2+nx*o,y2+ny*o,cl))}
    ctx.globalAlpha=1;ctx.setLineDash([])}})});
  // hydrogen bonds (dotted, non-covalent)
- (S.hb||[]).forEach(([a,b])=>{const p=Q[a],q=Q[b];items.push({z:(p.z+q.z)/2,fn(){ctx.globalAlpha=Math.min(1,f.t*2);ctx.strokeStyle='#8fd3ff';ctx.lineWidth=2.6;ctx.lineCap='round';ctx.setLineDash([1,7]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}})});
+ (S.hb||[]).forEach(([a,b,hc])=>{const p=Q[a],q=Q[b];items.push({z:(p.z+q.z)/2,fn(){ctx.globalAlpha=Math.min(1,f.t*2);ctx.strokeStyle=hc||'#8fd3ff';ctx.lineWidth=2.6;ctx.lineCap='round';ctx.setLineDash([1,7]);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}})});
  // atoms
- for(const id in Q){const q=Q[id],el=M.A[id].el,r=R(id);
+ for(const id in Q){const q=Q[id],el=M.A[id].el,r=R(id);if(el=='X')continue;
   items.push({z:q.z,fn(){
    if(glow.has(id)){const g=ctx.createRadialGradient(q.x,q.y,r*.6,q.x,q.y,r*2.7);g.addColorStop(0,`rgba(255,255,255,${f.gl})`);g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(q.x-r*3,q.y-r*3,r*6,r*6)}
    if(halo.has(id)){const g=ctx.createRadialGradient(q.x,q.y,r*1.2,q.x,q.y,r*3);g.addColorStop(0,'rgba(255,90,122,.0)');g.addColorStop(.45,`rgba(255,90,122,${.55*Math.min(1,f.t*3)})`);g.addColorStop(1,'rgba(255,90,122,0)');ctx.fillStyle=g;ctx.fillRect(q.x-r*3,q.y-r*3,r*6,r*6)}
@@ -344,7 +362,7 @@ function render(){
  items.sort((a,b)=>a.z-b.z).forEach(x=>x.fn());
  // overlays: charges, lone pairs, delta labels, text labels
  ctx.textAlign='center';ctx.textBaseline='middle';
- if(!d3){(f.t<.5&&f.i?M.S[f.i-1]:S).q.forEach(([id,s])=>{const q=Q[id];ctx.strokeStyle='#ddd';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(q.x+13,q.y-12,6,0,7);ctx.stroke();ctx.fillStyle='#fff';ctx.font='11px Verdana';ctx.fillText(s=='+'?'+':'−',q.x+13,q.y-11.5)});
+ if(!d3){(S.qs?S.qs[f.t<.34?0:f.t<.67?1:2]:(f.t<.5&&f.i?M.S[f.i-1]:S).q).forEach(([id,s])=>{const q=Q[id];ctx.strokeStyle='#ddd';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(q.x+13,q.y-12,6,0,7);ctx.stroke();ctx.fillStyle='#fff';ctx.font='11px Verdana';ctx.fillText(s=='+'?'+':'−',q.x+13,q.y-11.5)});
   (S.lp||[]).forEach(id=>{const q=Q[id];ctx.fillStyle='#fff';[-3,3].forEach(o=>{ctx.beginPath();ctx.arc(q.x+o,q.y-14,1.7,0,7);ctx.fill()})})}
  if(labels){const al=Math.min(1,f.t*2.5);
   (S.dl||[]).forEach(([id,s])=>{const q=Q[id],r=R(id);ctx.globalAlpha=al;ctx.font='italic 600 16px "Segoe UI",Tahoma,sans-serif';ctx.fillStyle=s=='+'?BLU:ROSE;ctx.fillText(s=='+'?'δ+':'δ−',q.x+r*1.1+8,q.y-r*1.1-4)});
